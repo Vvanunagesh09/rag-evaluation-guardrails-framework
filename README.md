@@ -57,6 +57,12 @@ This example shows how the app can find the right source and still catch a wrong
 - **Export report** downloads the results and guardrail decisions as a JSON file.
 
 With the default settings, **4 of 6 questions pass**. The two failed answers are also the two answers held back by the guardrail.
+## Run locally
+
+```bash
+python -m pip install -r requirements.txt
+python -m streamlit run app.py
+```
 
 ## How I’d explain this in an interview
 
