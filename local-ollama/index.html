@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RAG Quality Lab</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header><div><span class="brand"><span class="logo" aria-hidden="true">◆</span>RAG Quality Lab</span><button id="chat-open" aria-controls="copilot" aria-expanded="false"><span class="robot" aria-hidden="true"></span> Ask QA Copilot</button></div></header>
+<main>
+<section class="hero"><div><p class="eyebrow">Evaluation workspace</p><h1>Inspect every answer.</h1><p class="muted" id="dataset">Sample university handbook</p></div>
+<div class="actions"><button id="export">Export report</button><button class="primary" id="run">Run evaluation</button></div></section>
+<div class="actions toolbar"><label for="mode">Answer source</label><select id="mode"><option value="local">Offline baseline</option><option value="ollama">Local LLM (Ollama)</option></select><label for="top-k">Passages per question</label><select id="top-k"><option value="1">1</option><option value="2">2</option><option value="3">3</option></select>
+<label for="policy">Guardrail</label><select id="policy"><option value="enforce">Enforce</option><option value="monitor">Monitor only</option></select></div>
+<p id="status" class="run-status muted" role="status"></p>
+<details class="panel"><summary>Documents and test cases</summary>
+<div class="editors"><label>Documents <small>· Use ## headings to name each source</small><textarea id="documents" spellcheck="false"></textarea></label>
+<label>Test cases <small>· JSON with question, source, expected and optional candidate</small><textarea id="test-cases" spellcheck="false"></textarea></label></div>
+<div class="actions"><button id="sample">Restore sample</button><small>Select Run evaluation to apply edits.</small></div>
+</details>
+<section class="stats" aria-label="Evaluation summary" id="stats"></section>
+<div class="workspace">
+<section class="panel" aria-labelledby="cases-title"><div class="panel-head"><h2 id="cases-title">Test cases</h2>
+<div class="filters" aria-label="Filter by result"><button data-filter="all" aria-pressed="true">All</button><button data-filter="pass" aria-pressed="false">Passed</button><button data-filter="fail" aria-pressed="false">Failed</button><button data-filter="held" aria-pressed="false">Held back</button></div>
+<input class="search" id="search" type="search" aria-label="Search test cases" placeholder="Search questions or sources"></div><div id="cases"></div></section>
+<section class="panel" aria-labelledby="detail-title"><div class="panel-head"><h2 id="detail-title">Case inspector</h2><div class="tabs" aria-label="Inspector views"><button data-view="evidence" aria-pressed="true">Evidence</button><button data-view="trace" aria-pressed="false">Execution trace</button><button data-view="guardrail" aria-pressed="false">Guardrail</button></div></div><div id="detail"></div></section>
+</div>
+</main>
+<aside class="panel chat" id="copilot" aria-label="QA Copilot" hidden>
+<div class="panel-head"><span class="chat-title"><span class="robot" aria-hidden="true"></span><span><strong>QA Copilot</strong><br><small>Explains the selected case</small></span></span><button id="chat-close" aria-label="Close QA Copilot">×</button></div>
+<div class="chat-body" id="chat-body" aria-live="polite"><p>Select a case and ask about its evidence, answer, or guardrail.</p></div>
+<div class="actions"><button data-prompt="Why did this case fail?">Explain result</button><button data-prompt="What did the guardrail do?">Explain guardrail</button></div>
+<form id="chat-form"><input id="chat-input" aria-label="Message QA Copilot" placeholder="Ask about this case" maxlength="300" required><button class="primary">Send</button></form>
+</aside>
+<script src="engine.js"></script><script src="app.js"></script>
+</body>
+</html>
+

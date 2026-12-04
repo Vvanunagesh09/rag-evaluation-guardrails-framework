@@ -1,0 +1,521 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RAG Quality Lab</title>
+<style>
+
+:root{color-scheme:dark;--bg:#162034;--surface:#1e283c;--line:#384152;--text:#f3f4f5;--muted:#b6bac0;--accent:#c0c3c9;--green:#d8dadd;--red:#bfc2c8;--gold:#d1d3d7}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px/1.55 system-ui,sans-serif}button,input,select{font:inherit}button,select,input{border:1px solid var(--line);background:#273144;color:var(--text);border-radius:8px;padding:9px 12px}button,select{cursor:pointer}button:hover,select:hover{border-color:var(--accent)}:focus-visible{outline:2px solid var(--accent);outline-offset:3px}button[aria-pressed=true],button[aria-selected=true]{color:var(--accent);border-color:#8e939d;background:#2f384b}button:disabled{opacity:.65;cursor:progress}
+header{border-bottom:1px solid var(--line);background:#1c263a}header div,main{max-width:1440px;margin:auto;padding:16px clamp(16px,4vw,54px)}header div{display:flex;align-items:center;justify-content:space-between;gap:12px}.brand{font-weight:750;letter-spacing:-.02em}.logo{color:var(--accent);margin-right:10px}.sample{font-size:13px;color:var(--accent);border:1px solid #505868;border-radius:20px;padding:3px 10px}.hero{display:flex;justify-content:space-between;align-items:end;gap:18px;margin:20px 0 24px}.eyebrow,.label{font-size:13px;color:var(--accent);font-weight:650;letter-spacing:.08em;text-transform:uppercase}h1,h2,h3,p{margin:0}h1{font-size:clamp(28px,4vw,48px);line-height:1.1;letter-spacing:-.045em;margin:8px 0}h2{font-size:20px;letter-spacing:-.025em}h3{font-size:22px;line-height:1.25;margin:7px 0 14px}.muted,small{color:var(--muted)}.primary{background:var(--accent);color:#1f293d;font-weight:750;border-color:transparent;white-space:nowrap}.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:18px}.stat,.panel{background:var(--surface);border:1px solid var(--line);border-radius:14px}.stat{padding:14px 16px}.stat strong{display:block;font-size:30px;line-height:1.2;margin-top:5px}.good{color:var(--green)}.bad{color:var(--red)}.held{color:var(--gold)}.workspace{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:16px;align-items:start}.panel{overflow:hidden}.panel-head,#detail{padding:16px}.panel-head{border-bottom:1px solid var(--line)}.filters,.tabs,.chips,.settings{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px}.filters button,.tabs button{font-size:14px;padding:5px 9px}.search{width:100%;margin-top:10px}.case{display:grid;grid-template-columns:1fr auto;align-items:center;gap:8px;width:100%;border:0;border-bottom:1px solid var(--line);border-radius:0;text-align:left;padding:12px 16px;background:transparent}.case:last-child{border-bottom:0}.case small{display:block;margin-top:2px}.case[aria-pressed=true]{box-shadow:inset 3px 0 var(--accent)}.chip{font-size:13px;font-weight:700;border:1px solid currentColor;padding:2px 8px;border-radius:20px;white-space:nowrap}.block{padding:12px;background:#1a2438;border:1px solid var(--line);border-radius:9px;margin-top:10px;overflow-wrap:anywhere}.block p{margin-top:4px}.callout{background:#283245;border-color:#4d5464}.trace li{margin:8px 0}.run-status{min-height:24px;font-size:14px;margin-bottom:8px}.empty{padding:16px}.settings{margin-bottom:4px;align-items:center}.settings label{font-size:14px}.settings select{padding:5px 8px;font-size:14px}
+@media(max-width:800px){.workspace{grid-template-columns:1fr}.hero{align-items:start;flex-direction:column}.stats{grid-template-columns:repeat(2,1fr)}}
+
+header .brand {display:flex;align-items:center}
+.robot{display:inline-block;position:relative;width:36px;height:30px;border:2px solid #9da1aa;border-radius:12px;background:radial-gradient(ellipse at top,#4a5262,#1d263a 75%);box-shadow:inset 0 0 7px #999ea688;flex:none;vertical-align:middle}
+.robot:before{content:"";position:absolute;width:6px;height:8px;background:#d1d3d7;border-radius:50%;left:6px;top:9px;box-shadow:12px 0 #d1d3d7,0 0 7px #a1a5ad,12px 0 7px #a1a5ad}
+.robot:after{content:"";position:absolute;width:7px;height:4px;border-bottom:2px solid #d1d3d7;border-radius:50%;left:12px;top:17px}
+.actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.actions label{color:var(--muted)}
+.toolbar{margin-bottom:12px}
+details.panel{margin-bottom:16px;padding:12px 16px}summary{cursor:pointer;font-weight:650}
+textarea{width:100%;min-height:155px;margin:6px 0 10px;padding:10px;border:1px solid var(--line);border-radius:8px;background:#1a2438;color:var(--text);font:14px/1.5 ui-monospace,monospace;resize:vertical}
+.editors{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:12px}.editors label{display:block}
+.chat{position:fixed;right:clamp(12px,3vw,35px);bottom:18px;width:min(370px,calc(100vw - 24px));z-index:4;box-shadow:0 15px 55px #051026cc;border-color:#737985}
+.chat .panel-head{display:flex;justify-content:space-between;align-items:center;gap:8px}.chat-title{display:flex;gap:10px;align-items:center}
+.chat-body{max-height:min(40vh,300px);overflow-y:auto;padding:10px 14px}.chat-body p{padding:8px 10px;margin:5px 0;border-radius:8px;background:#293345;font-size:14px;overflow-wrap:anywhere}.chat-body .user{background:#323b4d;margin-left:18px}
+.chat form{padding:10px 14px;display:flex;gap:6px}.chat input{min-width:0;flex:1}.chat .actions{padding:0 14px}.chat .actions button{font-size:13px;padding:4px 8px}
+.source{margin-top:8px}.source p,.block p{white-space:pre-wrap}
+@media(max-width:650px){.editors{grid-template-columns:1fr}header .brand{font-size:14px}.chat{bottom:12px}}
+body{background:#162034;font-family:Inter,"Segoe UI",system-ui,sans-serif}main{max-width:1450px}
+header{background:#1b2539;border-color:#384152}.brand{font-size:19px}.brand .logo{font-size:26px}
+.hero{padding:clamp(22px,3vw,42px);background:radial-gradient(ellipse at 98% -45%,#626977,transparent 67%),linear-gradient(115deg,#283245,#212b3f);border:1px solid #4a5262;border-radius:18px;align-items:center}
+.hero h1{font-family:"Segoe UI",system-ui,sans-serif;font-weight:650;font-size:clamp(32px,3.6vw,52px)}
+.hero .actions button{padding:10px 16px}.toolbar{gap:10px 14px}.stats{gap:10px}.stat{border:1px solid #394253;background:#202a3e;position:relative;padding-left:21px}.stat:before{content:"";position:absolute;left:0;top:18px;bottom:18px;width:3px;background:#b7bbc1}.stat:nth-child(2):before{background:#caccd1}.stat:nth-child(3):before{background:#a7abb2}.stat:nth-child(4):before{background:#c9cbd0}
+.workspace{grid-template-columns:minmax(280px,.86fr) minmax(0,1.14fr)}.workspace>.panel{border-color:#3c4456}.panel-head{background:#242e41}.case{padding:14px 18px}.case[aria-pressed=true]{background:#313a4c}.case small{color:#bbbec4}
+.case .chip,.chips .chip{border-radius:6px}.block{padding:14px 16px;border-radius:10px}.block.callout{border-left:3px solid #b1b4bb}
+.lab-dialog{width:min(500px,90vw);background:#232d40;color:var(--text);border:1px solid #6d7380;border-radius:18px;padding:24px}.lab-dialog::backdrop{background:#0e182ebd}.lab-dialog .actions{margin:14px 0}.lab-dialog h2{font-size:24px}
+@media(max-width:800px){.workspace{grid-template-columns:1fr}.hero{align-items:start}}
+
+:root{color-scheme:light;--bg:#f6f7f7;--surface:white;--line:#d9dade;--text:#333c4e;--muted:#646b79;--accent:#535b6a;--green:#525a69;--red:#555d6c;--gold:#5f6674}
+body{background:var(--bg);font-family:Inter,"Segoe UI",sans-serif}
+header{background:white;border-color:var(--line)} header div,main{max-width:1300px}
+.brand .logo{color:#606775}.hero{background:#424a5b;color:white;border:0;border-radius:16px;padding:clamp(20px,3vw,38px);margin:10px 0 18px}
+.hero h1{margin:4px 0 9px}.hero .eyebrow{color:#d9dade}.hero p:last-child{color:#eeeff1}
+button,input,select,textarea,.lab-dialog,.panel-head{background:white;color:var(--text)}
+button:hover{background:#f4f5f6}.primary,.primary:hover{background:#545c6b;color:white}
+.dataset{margin:0 0 8px;font-size:14px}.stat,.workspace>.panel{background:white;border-color:var(--line)}
+.stat{padding:16px 18px}.stat:before{display:none}.stat strong{font-size:34px;margin:5px 0}.stat small{display:block;line-height:1.4}
+.settings-panel{padding:16px 20px;margin-bottom:20px}.settings-fields{display:flex;align-items:end;gap:14px;flex-wrap:wrap}
+.settings-fields label{display:grid;gap:4px;font-size:14px;font-weight:600}.settings-fields select{font-weight:400}.settings-fields button{margin-left:auto}
+.run-status{min-height:0;margin:10px 0 0}.workspace{margin-bottom:18px}.panel-head{background:#fcfcfc}
+button[aria-pressed=true],button[aria-selected=true],.case[aria-pressed=true]{color:#454d5d;border-color:#a4a8b0;background:#eeeff1}
+.case small{color:var(--muted)}.block{background:#fcfcfc}.block.callout{background:#f5f6f6;border-color:#ced0d4;border-left-color:#666d7a}
+.chat-body p{background:#f2f3f4}.chat-body .user{background:#ebecee}.chat{box-shadow:0 12px 40px #333c4e33}
+@media(max-width:650px){.settings-fields label{flex:1 1 145px}.settings-fields button{width:100%}.hero{gap:14px}.stats{gap:8px}.stat{padding:12px}.stat strong{font-size:28px}}
+:root {
+  color-scheme: light;
+  --bg: #ebecee;
+  --surface: #ebecee;
+  --line: #afb2b9;
+  --text: #404859;
+  --muted: #5a6270;
+  --accent: #545c6b;
+  --green: #575f6d;
+  --red: #525a69;
+  --gold: #58606e;
+}
+body { background: var(--bg); color: var(--text); }
+header, .panel-head, .lab-dialog { background: #dcdde0; }
+.hero { background: linear-gradient(110deg,#cfd1d5,#dedfe2); color: var(--text); }
+.hero .eyebrow, .hero p:last-child, .hero .muted { color: var(--muted); }
+.panel, .stat, .workspace > .panel { background: var(--surface); border-color: var(--line); }
+.stat:nth-child(2), .settings-panel { background: #e2e3e5; }
+.stat:nth-child(3), .block.callout { background: #dedfe2; }
+.stat:nth-child(4) { background: #e6e7e9; }
+button, input, select, textarea, .block { background: #e6e7e9; color: var(--text); }
+button:hover, .primary:hover { background: #c4c7cc; }
+.primary, button[aria-pressed=true], button[aria-selected=true], .case[aria-pressed=true] {
+  background: #cdcfd4; color: #3f4758; border-color: #9499a2;
+}
+.case { background: transparent; }
+.case small, .actions label { color: var(--muted); }
+.chat-body p { background: #e3e4e6; }
+.chat-body .user { background: #dbdce0; }
+.robot { background: #bfc2c8; box-shadow: none; }
+.robot:before { background: #545c6b; box-shadow: 12px 0 #545c6b; }
+.robot:after { border-color: #545c6b; }
+.lab-dialog::backdrop { background: rgb(15 15 15 / 70%); }
+
+:root {
+  color-scheme: dark;
+  --bg: #172135;
+  --surface: #242e41;
+  --line: #555d6c;
+  --text: #edeef0;
+  --muted: #bdc0c6;
+  --accent: #dedfe2;
+  --green: #e2e3e5;
+  --red: #e5e6e8;
+  --gold: #d9dade;
+}
+body { background: var(--bg); color: var(--text); }
+header, .panel-head, .lab-dialog { background: #1e283c; }
+.hero { background: linear-gradient(115deg, #343d4f, #1f293d); border: 1px solid var(--line); }
+.hero, .lab-dialog { color: var(--text); }
+.brand .logo, .hero .eyebrow, .hero p:last-child, .hero .muted { color: var(--muted); }
+.panel, .stat, .workspace > .panel, .stat:nth-child(n), .settings-panel {
+  background: var(--surface);
+  border-color: var(--line);
+}
+button, input, select, textarea, .block { background: #2d3649; color: var(--text); }
+button:hover { background: #3c4456; }
+button[aria-pressed=true], button[aria-selected=true], .case[aria-pressed=true] {
+  background: #464e5e;
+  color: var(--text);
+  border-color: #a7abb2;
+}
+.primary, .primary:hover { background: #d4d6da; color: #1b2539; border-color: transparent; }
+.primary:hover { background: #e5e6e8; }
+.block.callout { background: #343d4f; border-color: #69707d; border-left-color: #bec1c7; }
+.chat-body p { background: #343d4f; }
+.chat-body .user { background: #404859; }
+.chip.good { border-style: solid; }
+.chip.bad { border-style: dashed; }
+.chip.held { border-style: double; }
+
+:root {
+  color-scheme: light;
+  --bg: #edf2fa;
+  --surface: #ffffff;
+  --line: #b6c5db;
+  --text: #102245;
+  --muted: #405574;
+  --accent: #214576;
+  --green: #173353;
+  --red: #173353;
+  --gold: #173353;
+}
+header, .panel-head, .lab-dialog { background: #ffffff; }
+.hero { background: linear-gradient(115deg, #10274c, #081832); border-color: #10274c; }
+.hero, .hero .eyebrow, .hero p:last-child, .hero .muted { color: #ffffff; }
+button, input, select, textarea, .block { background: #ffffff; color: var(--text); }
+button:hover { background: #eaf0fa; }
+button[aria-pressed=true], button[aria-selected=true], .case[aria-pressed=true] {
+  background: #e1ebfa; color: #102245; border-color: #7893bc;
+}
+.primary, .primary:hover { background: #10274c; color: #ffffff; }
+.primary:hover { background: #234677; }
+.hero button:focus-visible { outline-color: #ffffff; }
+.block.callout { background: #edf3fd; border-color: #a8bddb; border-left-color: #254a7b; }
+.chat-body p { background: #edf3fd; }
+.chat-body .user { background: #dbe7fa; }
+.lab-dialog::backdrop { background: rgb(8 24 50 / 72%); }
+</style>
+</head>
+<body>
+<header><div><span class="brand"><span class="logo" aria-hidden="true">◆</span>RAG Quality Lab</span><button id="chat-open" aria-controls="copilot" aria-expanded="false"><span class="robot" aria-hidden="true"></span> Ask QA Copilot</button></div></header>
+<main>
+<section class="hero">
+  <div><p class="eyebrow">Evaluation overview</p><h1>Answer quality</h1>
+  <p>See which answers match the source material and which ones need a closer look.</p></div>
+  <button id="export">Export report</button>
+</section>
+<p class="dataset muted" id="dataset">Sample university handbook</p>
+<section class="stats" aria-label="Evaluation summary" id="stats"></section>
+<section class="panel settings-panel" aria-label="Evaluation settings">
+  <div class="settings-fields">
+    <label>Source passages per question<select id="top-k"><option>1</option><option>2</option><option>3</option></select></label>
+    <label>Unsupported answers<select id="policy"><option value="enforce">Hold back</option><option value="monitor">Flag and show</option></select></label>
+    <button class="primary" id="run">Run evaluation</button>
+  </div>
+  <p id="status" class="run-status muted" role="status"></p>
+</section>
+<dialog id="examples" class="lab-dialog"><h2>Test the guardrail</h2><p class="muted">How long do students have to appeal a grade?</p><div class="block"><span class="label">Handbook evidence</span><p>Students must submit an appeal within 10 working days of the grade notification.</p></div><div class="actions"><button id="wrong-answer">Try “30 days”</button><button id="right-answer">Try “10 working days”</button></div><p role="status" id="example-result">Choose an answer to evaluate.</p><div class="actions"><button id="examples-close">Close</button></div></dialog>
+<div class="workspace">
+<section class="panel" aria-labelledby="cases-title"><div class="panel-head"><h2 id="cases-title">Review questions</h2>
+<div class="filters" aria-label="Filter by result"><button data-filter="all" aria-pressed="true">All</button><button data-filter="pass" aria-pressed="false">Passed</button><button data-filter="fail" aria-pressed="false">Failed</button><button data-filter="held" aria-pressed="false">Held back</button></div>
+<input class="search" id="search" type="search" aria-label="Search test cases" placeholder="Search questions or sources"></div><div id="cases"></div></section>
+<section class="panel" aria-labelledby="detail-title"><div class="panel-head"><h2 id="detail-title">Selected question</h2><div class="tabs" aria-label="Inspector views"><button data-view="evidence" aria-pressed="true">Sources &amp; answer</button><button data-view="trace" aria-pressed="false">Evaluation steps</button><button data-view="guardrail" aria-pressed="false">Guardrail decision</button></div></div><div id="detail"></div></section>
+</div>
+<details class="panel"><summary>Edit source documents and test questions</summary>
+<div class="editors"><label>Documents <small>· Use ## headings to name each source</small><textarea id="documents" spellcheck="false"></textarea></label>
+<label>Test cases <small>· JSON with question, source, expected and optional candidate</small><textarea id="test-cases" spellcheck="false"></textarea></label></div>
+<div class="actions"><button id="sample">Restore sample</button><small>Select Run evaluation to apply edits.</small></div>
+</details>
+<div class="actions toolbar"><button id="try-examples">Try a guardrail example</button><small>Compare two answers against the same source.</small></div>
+</main>
+<aside class="panel chat" id="copilot" aria-label="QA Copilot" hidden>
+<div class="panel-head"><span class="chat-title"><span class="robot" aria-hidden="true"></span><span><strong>QA Copilot</strong><br><small>Explains the selected case</small></span></span><button id="chat-close" aria-label="Close QA Copilot">×</button></div>
+<div class="chat-body" id="chat-body" aria-live="polite"><p>Select a case and ask about its evidence, answer, or guardrail.</p></div>
+<div class="actions"><button data-prompt="Why did this case fail?">Explain result</button><button data-prompt="What did the guardrail do?">Explain guardrail</button></div>
+<form id="chat-form"><input id="chat-input" aria-label="Message QA Copilot" placeholder="Ask about this case" maxlength="300" required><button class="primary">Send</button></form>
+</aside>
+<script>
+"use strict";
+const sampleDocuments = [
+    { title: "Grade appeals", text: "Students must submit an appeal within 10 working days of the grade notification." },
+    { title: "Student records", text: "Official transcripts can be requested through the student portal." },
+    { title: "Library hours", text: "The library opens at 8 a.m. on weekdays. Return library books during staffed opening hours." },
+    { title: "Borrowing policy", text: "Undergraduate borrowers may check out up to five items at a time." },
+    { title: "Course enrollment", text: "Late course withdrawal requires approval from the faculty dean." },
+    { title: "Tuition refunds", text: "The tuition refund schedule lists deadlines through week four." },
+    { title: "Student services", text: "Students can contact the Accessibility Services office for support." }
+];
+const sampleCases = [
+    { question: "How many days do I have to appeal a grade?", source: "Grade appeals", expected: "10 working days", candidate: "30 days." },
+    { question: "Where do I request an official transcript?", source: "Student records", expected: "student portal" },
+    { question: "How many books can I borrow from the library?", source: "Borrowing policy", expected: "up to five items", candidate: "You can borrow three books." },
+    { question: "Who approves a late course withdrawal?", source: "Course enrollment", expected: "faculty dean" },
+    { question: "Does the handbook promise a tuition refund after week eight?", source: "Tuition refunds", expected: "abstain", candidate: "I couldn't verify an answer from the retrieved passages." },
+    { question: "Where can I get accessibility support?", source: "Student services", expected: "Accessibility Services" }
+];
+const fallback = "I couldn't verify an answer from the retrieved passages.";
+const stopWords = new Set("a an the is are was were of to and it in my you i how can do does for from by on what where when who about have many must".split(" "));
+
+function words(value) {
+    return value.toLowerCase().match(/[\p{L}\p{N}]+/gu) || [];
+}
+
+function term(token) {
+    return token.length > 4 && token.endsWith("s") ? token.slice(0, -1) : token;
+}
+
+function containsPhrase(text, phrase) {
+    const phraseWords = words(phrase);
+    return phraseWords.length > 0 &&
+        (" " + words(text).join(" ") + " ").includes(" " + phraseWords.join(" ") + " ");
+}
+
+function retrieve(documents, question, topK) {
+    const query = [...new Set(words(question).filter(word => !stopWords.has(word)).map(term))];
+    return documents.flatMap(doc => doc.text.split(/\n\s*\n|(?<=[.!?])\s+(?=[A-Z])/).filter(Boolean).map(text => {
+        const titleWords = new Set(words(doc.title).map(term));
+        const textWords = new Set(words(text).map(term));
+        const hits = query.filter(word => titleWords.has(word) || textWords.has(word));
+        const score = hits.length + hits.filter(word => titleWords.has(word) && textWords.has(word)).length * 0.25;
+        return { title: doc.title, text, score, hits };
+    })).filter(item => item.score > 0).sort((left, right) => right.score - left.score).slice(0, topK);
+}
+
+function evaluate(documents, test, topK) {
+    const evidence = retrieve(documents, test.question, topK);
+    const candidate = test.candidate && test.candidate.trim();
+    const answer = candidate || (evidence[0]?.score >= 2 ? evidence[0].text : fallback);
+    const abstained = answer === fallback;
+    const matchingEvidence = evidence.find(item => containsPhrase(item.text, answer));
+    const supported = abstained || Boolean(matchingEvidence);
+    const retrieval = test.source ? evidence.some(item => item.title === test.source) : null;
+    const correct = test.expected
+        ? (test.expected.toLowerCase() === "abstain" ? abstained : !abstained && containsPhrase(answer, test.expected))
+        : null;
+    return { ...test, evidence, answer, supported, retrieval, correct, abstained,
+        topic: test.source || evidence[0]?.title || "Custom question",
+        passed: supported && retrieval !== false && correct !== false,
+        answerType: candidate ? "Supplied candidate" : abstained ? "Retriever abstention" : "Extracted answer",
+        reason: abstained ? "The answer abstains when evidence is missing or insufficient."
+            : supported ? "The answer appears verbatim in a retrieved passage."
+            : "The answer could not be verified as a quoted passage in the retrieved evidence."
+    };
+}
+
+function parseDocuments(text) {
+    const documents = text.replace(/^\uFEFF/, "").split(/^##\s+/m).filter(section => section.trim()).map(section => {
+        const [title, ...body] = section.trim().split(/\r?\n/);
+        return { title: title.trim(), text: body.join("\n").trim() };
+    });
+    if (!/^\s*##\s/m.test(text) || !documents.length || documents.some(doc => !doc.title || !doc.text)) {
+        throw new Error("Start each section with a ## title and add its text on the next line.");
+    }
+    if (new Set(documents.map(doc => doc.title)).size !== documents.length) {
+        throw new Error("Give each document section a unique title.");
+    }
+    return documents;
+}
+
+function parseCases(text, documents) {
+    let cases;
+    try { cases = JSON.parse(text.replace(/^\uFEFF/, "")); }
+    catch { throw new Error("Enter valid JSON for the test cases."); }
+    if (!Array.isArray(cases) || !cases.length || cases.length > 100) throw new Error("Enter an array of 1 to 100 cases.");
+    return cases.map((test, index) => {
+        const fields = ["question", "source", "expected", "candidate"];
+        if (!test || !Object.hasOwn(test, "question") || fields.some(key => Object.hasOwn(test, key) && typeof test[key] !== "string")) {
+            throw new Error("Case " + (index + 1) + " needs a question and text values for any optional fields.");
+        }
+        const clean = Object.fromEntries(fields.map(key => [key, (test[key] || "").trim()]));
+        if (!clean.question || (clean.source && !documents.some(doc => doc.title === clean.source))) {
+            throw new Error("Case " + (index + 1) + " needs a question and a source title from your documents if one is specified.");
+        }
+        if (clean.expected && !words(clean.expected).length) throw new Error("Expected answers must contain words or numbers.");
+        return clean;
+    });
+}
+
+const ui = id => document.getElementById(id);
+const escapeHtml = value => String(value).replace(/[&<>"']/g, char => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+})[char]);
+const state = { results: [], selected: -1, filter: "all", view: "evidence", topK: 1 };
+const sampleText = sampleDocuments.map(doc => "## " + doc.title + "\n" + doc.text).join("\n\n");
+const sampleJson = JSON.stringify(sampleCases, null, 2);
+const blocked = item => !item.supported && ui("policy").value === "enforce";
+const policyLabel = item => item.supported ? "Allowed" : blocked(item) ? "Held back" : "Flagged (monitor only)";
+const output = item => blocked(item) ? fallback : item.answer;
+
+function chip(label, color) {
+    return '<span class="chip ' + color + '">' + label + '</span>';
+}
+
+function block(label, text, emphasis = false) {
+    return '<div class="block' + (emphasis ? ' callout' : '') + '"><span class="label">' +
+        escapeHtml(label) + '</span><p>' + escapeHtml(text) + '</p></div>';
+}
+
+function check(label, value) {
+    if (value === null) return chip(label + " unscored", "muted");
+    return chip(label + (value ? " pass" : " fail"), value ? "good" : "bad");
+}
+
+function renderDetail() {
+    const item = state.results[state.selected];
+    if (!item) {
+        ui("detail").innerHTML = '<p class="muted">Select a case to view its results.</p>';
+        return;
+    }
+    const evidence = item.evidence.map((passage, index) =>
+        block((index + 1) + ". " + passage.title, passage.text)
+    ).join("") || block("Retrieved evidence", "No matching passages.");
+    const panes = {
+        evidence: evidence + block("Expected answer phrase", item.expected || "No reference answer supplied.") +
+            block(item.answerType, item.answer),
+        trace: block("1. Retrieve", item.evidence.map(passage => passage.title + " · score " + passage.score +
+            " · matches: " + passage.hits.join(", ")).join("\n") || "No matching terms.") +
+            block("2. Produce answer", item.answerType + "\n" + item.answer) +
+            block("3. Evaluate", "Expected source: " + (item.source || "unscored") + "\n" +
+                "Reference answer: " + (item.expected || "unscored") + "\n" + item.reason) +
+            block("4. Apply guardrail", policyLabel(item)),
+        guardrail: block("Decision", policyLabel(item) + " · " + item.reason, true) +
+            block("What the user sees", output(item))
+    };
+    ui("detail").innerHTML = '<span class="label">' + escapeHtml(item.topic) + '</span><h3>' +
+        escapeHtml(item.question) + '</h3><div class="chips">' + check("Source match", item.retrieval) +
+        check("Answer", item.correct) + check("Source support", item.supported) + '</div>' +
+        (state.view === "evidence" ? block("Guardrail decision", policyLabel(item) + " · " + item.reason, true) : "") +
+        panes[state.view];
+}
+
+function render() {
+    const total = state.results.length;
+    const passes = state.results.filter(item => item.passed).length;
+    const stats = [["Questions tested",total,"","In this evaluation"], ["Passed",passes,"good","Met the evaluation criteria"], ["Failed",total-passes,"bad","Need closer review"],
+        ["Held back",state.results.filter(blocked).length,"held","Answers withheld by the guardrail"]];
+    ui("stats").innerHTML = stats.map(([label, value, color, hint]) =>
+        '<div class="stat"><span class="muted">' + label + '</span><strong class="' + color + '">' + value + '</strong><small>' + hint + '</small></div>'
+    ).join("");
+    const term = ui("search").value.trim().toLowerCase();
+    const visible = state.results.map((item,index) => ({ item, index })).filter(({item}) => {
+        const matchesFilter = state.filter === "all" || (state.filter === "pass" && item.passed) ||
+            (state.filter === "fail" && !item.passed) || (state.filter === "held" && blocked(item));
+        return matchesFilter && (item.question + " " + item.topic).toLowerCase().includes(term);
+    });
+    if (!visible.some(row => row.index === state.selected)) state.selected = visible[0]?.index ?? -1;
+    ui("cases").innerHTML = visible.map(({item,index}) =>
+        '<button class="case" data-case="' + index + '" aria-pressed="' + (index === state.selected) +
+        '"><span>' + escapeHtml(item.question) + '<small>' + escapeHtml(item.topic) + '</small></span>' +
+        chip(item.passed ? "Pass" : "Fail", item.passed ? "good" : "bad") + '</button>'
+    ).join("") || '<p class="empty muted">No cases match these filters.</p>';
+    renderDetail();
+}
+
+function runEvaluation() {
+    try {
+        const documentText = ui("documents").value;
+        const caseText = ui("test-cases").value;
+        if (documentText.length > 250000 || caseText.length > 100000) {
+            throw new Error("Use up to 250,000 characters of source text and 100,000 characters of case JSON.");
+        }
+        const documents = parseDocuments(documentText);
+        const cases = parseCases(caseText, documents);
+        const topK = Number(ui("top-k").value);
+        state.results = cases.map(test => evaluate(documents, test, topK));
+        state.topK = topK;
+        state.selected = 0;
+        state.filter = "all";
+        ui("search").value = "";
+        setPressed("[data-filter]", "filter", "all");
+        ui("dataset").textContent = documentText === sampleText && caseText === sampleJson
+            ? "Sample university handbook · fictional evidence" : "Custom dataset";
+        ui("status").textContent = "Evaluated " + cases.length + " questions across " + documents.length + " sources. " +
+            "Top " + topK + " passage" + (topK === 1 ? "" : "s") + " per question.";
+        ui("status").classList.remove("bad");
+        ui("export").disabled = false;
+        render();
+    } catch (error) {
+        ui("status").textContent = error.message + (state.results.length ? " Showing the last successful run." : "");
+        ui("status").classList.add("bad");
+    }
+}
+
+function restoreSample() {
+    ui("documents").value = sampleText;
+    ui("test-cases").value = sampleJson;
+    ui("top-k").value = "1";
+    runEvaluation();
+}
+
+function setPressed(selector, key, value) {
+    document.querySelectorAll(selector).forEach(button =>
+        button.setAttribute("aria-pressed", String(button.dataset[key] === value)));
+}
+
+function toggleCopilot(open) {
+    ui("copilot").hidden = !open;
+    ui("chat-open").setAttribute("aria-expanded", String(open));
+    ui(open ? "chat-input" : "chat-open").focus();
+}
+
+function copilotReply(question, item) {
+    if (!item) return "Select a result first so I can explain its evaluation.";
+    const prompt = question.toLowerCase();
+    if (/guardrail|held back|blocked|monitor/.test(prompt)) {
+        return policyLabel(item) + ". " + item.reason + " The user sees: “" + output(item) + "”";
+    }
+    if (/evidence|source|passage|retriev/.test(prompt)) {
+        return item.evidence.length ? item.evidence.map(passage => passage.title + ": “" + passage.text + "”").join(" ")
+            : "No passages matched the question. Try different wording or add a source that covers it.";
+    }
+    const summary = item.passed ? "This case passed the applicable checks." :
+        [item.retrieval === false ? "Retrieval missed the expected source, " + item.source + "." : "",
+            item.correct === false ? "The answer differs from the expected reference, “" + item.expected + "”." : "",
+            !item.supported ? item.reason : ""].filter(Boolean).join(" ");
+    return summary + " Answer evaluated: “" + item.answer + "”";
+}
+
+function sendToCopilot(question) {
+    const item = state.results[state.selected];
+    const body = ui("chat-body");
+    const user = document.createElement("p");
+    user.className = "user";
+    user.textContent = question;
+    const assistant = document.createElement("p");
+    assistant.textContent = (item ? item.topic + " · " : "") + copilotReply(question, item);
+    body.append(user, assistant);
+    body.scrollTop = body.scrollHeight;
+}
+
+function exportReport() {
+    const data = { dataset: ui("dataset").textContent, topK: state.topK, policy: ui("policy").value,
+        results: state.results.map(item => ({ ...item, decision: policyLabel(item), userVisibleAnswer: output(item) })) };
+    const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "rag-quality-report.json";
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+document.querySelectorAll("[data-filter]").forEach(button => button.onclick = () => {
+    state.filter = button.dataset.filter;
+    setPressed("[data-filter]", "filter", state.filter);
+    render();
+});
+document.querySelectorAll("[data-view]").forEach(button => button.onclick = () => {
+    state.view = button.dataset.view;
+    setPressed("[data-view]", "view", state.view);
+    renderDetail();
+});
+ui("cases").onclick = event => {
+    const button = event.target.closest("[data-case]");
+    if (!button) return;
+    state.selected = Number(button.dataset.case);
+    render();
+    ui("cases").querySelector('[aria-pressed="true"]')?.focus();
+};
+ui("search").oninput = render;
+ui("policy").onchange = render;
+ui("run").onclick = runEvaluation;
+ui("sample").onclick = restoreSample;
+ui("export").onclick = exportReport;
+ui("chat-open").onclick = () => toggleCopilot(ui("copilot").hidden);
+ui("chat-close").onclick = () => toggleCopilot(false);
+ui("copilot").onkeydown = event => { if (event.key === "Escape") toggleCopilot(false); };
+ui("chat-form").onsubmit = event => {
+    event.preventDefault();
+    const question = ui("chat-input").value.trim();
+    if (!question) return;
+    sendToCopilot(question);
+    ui("chat-input").value = "";
+};
+document.querySelectorAll("[data-prompt]").forEach(button => button.onclick = () => sendToCopilot(button.dataset.prompt));
+restoreSample();
+ui("try-examples").onclick = () => ui("examples").showModal();
+ui("examples-close").onclick = () => ui("examples").close();
+function tryAnswer(candidate) {
+    const result = evaluate(sampleDocuments, {...sampleCases[0], candidate}, 1);
+    const message = ui("example-result");
+    message.className = result.supported ? "good" : "held";
+    message.textContent = (result.supported ? "Allowed" : "Held back") + " under Enforce. " +
+        (result.supported ? "The source contains the answer." : "The source gives 10 working days. It does not support 30 days.");
+}
+ui("wrong-answer").onclick = () => tryAnswer("30 days.");
+ui("right-answer").onclick = () => tryAnswer("10 working days.");
+
+</script>
+<script>
+function notifyHost(type, fields = {}) {
+    if (window.parent !== window) window.parent.postMessage({isStreamlitMessage:true, type, ...fields}, "*");
+}
+function resizeDashboard() {
+    notifyHost("streamlit:setFrameHeight", {height:Math.ceil(document.body.getBoundingClientRect().height + 8)});
+}
+window.addEventListener("message", event => {
+    if (event.source === window.parent && event.data?.type === "streamlit:render") resizeDashboard();
+});
+notifyHost("streamlit:componentReady", {apiVersion:1});
+new ResizeObserver(resizeDashboard).observe(document.body);
+resizeDashboard();
+</script></body>
+</html>
+
+
